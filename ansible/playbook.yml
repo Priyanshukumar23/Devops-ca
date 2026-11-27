@@ -1,0 +1,83 @@
+---
+- name: PrepHub Post-Deployment Validation & Health Audit
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    frontend_url: "http://localhost:8081"
+    backend_url: "http://localhost:3000"
+    pdf_service_url: "http://localhost:8082"
+    nagios_url: "http://localhost:8085/nagios"
+    mongodb_port: 27017
+
+  tasks:
+    - name: 1. Display Audit Banner
+      ansible.builtin.debug:
+        msg:
+          - "=========================================================="
+          - "  PREPHUB POST-DEPLOYMENT VERIFICATION SUITE"
+          - "  Auditing: Docker, Frontend, Backend, PDF, Mongo, Nagios"
+          - "=========================================================="
+
+    - name: 2. Verify MongoDB TCP port is listening
+      ansible.builtin.wait_for:
+        host: localhost
+        port: "{{ mongodb_port }}"
+        timeout: 10
+        state: started
+      register: mongo_check
+      ignore_errors: true
+
+    - name: 3. Verify Frontend UI HTTP endpoint
+      ansible.builtin.uri:
+        url: "{{ frontend_url }}"
+        method: GET
+        status_code: 200
+        timeout: 10
+      register: frontend_check
+      ignore_errors: true
+
+    - name: 4. Verify Backend API HTTP endpoint
+      ansible.builtin.uri:
+        url: "{{ backend_url }}"
+        method: GET
+        status_code: [200, 404]
+        timeout: 10
+      register: backend_check
+      ignore_errors: true
+
+    - name: 5. Verify PDF Maven Service HTTP endpoint
+      ansible.builtin.uri:
+        url: "{{ pdf_service_url }}"
+        method: GET
+        status_code: [200, 404]
+        timeout: 10
+      register: pdf_check
+      ignore_errors: true
+
+    - name: 6. Verify Nagios Observability Dashboard endpoint
+      ansible.builtin.uri:
+        url: "{{ nagios_url }}"
+        method: GET
+        # Nagios requires basic auth (nagiosadmin:nagiosadmin), so 401 or 200 indicates healthy service
+        status_code: [200, 401]
+        timeout: 10
+      register: nagios_check
+      ignore_errors: true
+
+    - name: 7. Summary Report
+      ansible.builtin.debug:
+        msg:
+          - "----------------------------------------------------------"
+          - "               PREPHUB SERVICE HEALTH REPORT              "
+          - "----------------------------------------------------------"
+          - "MongoDB (Port 27017)       : {{ 'PASSED' if (mongo_check is not failed) else 'FAILED' }}"
+          - "Frontend UI (:8081)        : {{ 'PASSED' if (frontend_check is not failed) else 'FAILED' }}"
+          - "Backend API (:3000)        : {{ 'PASSED' if (backend_check is not failed) else 'FAILED' }}"
+          - "PDF Maven Service (:8082)  : {{ 'PASSED' if (pdf_check is not failed) else 'FAILED' }}"
+          - "Nagios Dashboard (:8085)   : {{ 'PASSED' if (nagios_check is not failed) else 'FAILED' }}"
+          - "----------------------------------------------------------"
+          - "Nagios Web UI: {{ nagios_url }}"
+          - "Credentials  : nagiosadmin / nagiosadmin"
+          - "=========================================================="

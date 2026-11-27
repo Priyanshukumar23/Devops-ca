@@ -1,0 +1,41 @@
+# Node modules
+node_modules/
+
+# Environment variables
+.env
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+
+# Build / cache
+dist/
+build/
+
+# Uploads (Do not push user CVs to GitHub)
+uploads/
+
+# Client specific
+client/node_modules/
+client/.env
+client/dist/
+
+# Maven build output
+demo-maven-service/target/
+
+# Terraform local state & cache
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
